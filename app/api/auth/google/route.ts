@@ -1,0 +1,31 @@
+export const dynamic = "force-dynamic";
+
+import { randomBytes } from "node:crypto";
+import { NextResponse } from "next/server";
+import { appUrl, googleConfig } from "@/lib/google";
+
+export async function GET() {
+  const cfg = googleConfig();
+  if (!cfg) return NextResponse.redirect(new URL("/login?error=google_off", appUrl()));
+
+  const state = randomBytes(16).toString("hex");
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.search = new URLSearchParams({
+    client_id: cfg.clientId,
+    redirect_uri: cfg.redirectUri,
+    response_type: "code",
+    scope: "openid email profile",
+    state,
+    prompt: "select_account",
+  }).toString();
+
+  const res = NextResponse.redirect(url);
+  res.cookies.set("g_state", state, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/api/auth/google",
+    maxAge: 600,
+  });
+  return res;
+}

@@ -5,14 +5,14 @@ import Unavailable from "@/components/muse/Unavailable";
 import { CHECK_LABELS, dayName, longDate, monthName, nextPayoutMonth, ymOf } from "@/lib/muse";
 import { inr, dateLabel } from "@/lib/format";
 import { requireUser } from "@/lib/auth";
-import { isCrew } from "@/lib/roles";
+import { isCrew, isMuseMember } from "@/lib/roles";
 import { CrewHome } from "@/components/circle/Crew";
 
 export const dynamic = "force-dynamic";
 
 export default async function Dashboard() {
   const me = await requireUser();
-  if (me.role === "model") return <MuseHome />;
+  if (isMuseMember(me.role)) return <MuseHome />;
   if (isCrew(me.role)) return <CrewHome />;
   return <Others />;
 }

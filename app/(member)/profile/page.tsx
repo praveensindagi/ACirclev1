@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { isCrew } from "@/lib/roles";
+import { isCrew, isMuseMember } from "@/lib/roles";
 import { CrewProfile } from "@/components/circle/Crew";
 import { loadMuse } from "@/components/muse/data";
 import MuseShell from "@/components/muse/MuseShell";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function Profile() {
   const me = await requireUser();
   if (isCrew(me.role)) return <CrewProfile />;
-  if (me.role !== "model") { const { default: Old } = await import("./others"); return <Old />; }
+  if (!isMuseMember(me.role)) { const { default: Old } = await import("./others"); return <Old />; }
   const { user, v } = await loadMuse();
   if (!v) return <Unavailable user={user} />;
   const c = v.checklist!;

@@ -1,3 +1,4 @@
+import { isMuseMember } from "@/lib/roles";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getProvider } from "@/lib/provider";
@@ -5,7 +6,7 @@ import { dateLabel } from "@/lib/format";
 
 export default async function Schedule() {
   const user = await requireUser();
-  if (user.role === "model") redirect("/shoots");
+  if (isMuseMember(user.role)) redirect("/shoots");
   const events = (await getProvider().schedule(user)).sort((a, b) => a.date.localeCompare(b.date));
   return (
     <>

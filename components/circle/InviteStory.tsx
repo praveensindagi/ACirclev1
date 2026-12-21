@@ -4,14 +4,15 @@
 import { Fragment, useState, type CSSProperties } from "react";
 import type { CircleRole } from "@/lib/circle";
 
-const ROLE_LABEL: Record<CircleRole, string> = { model: "Model", photographer: "Photographer", makeup_artist: "Makeup artist" };
-const ROLE_WORDS: Record<CircleRole, string> = { model: "a model", photographer: "a photographer", makeup_artist: "a makeup artist" };
+const ROLE_LABEL: Record<CircleRole, string> = { model: "Model", brand_ambassador: "Brand ambassador", photographer: "Photographer", makeup_artist: "Makeup artist" };
+const ROLE_WORDS: Record<CircleRole, string> = { model: "a model", brand_ambassador: "a brand ambassador", photographer: "a photographer", makeup_artist: "a makeup artist" };
 
 type Props = { name: string; role: CircleRole; until: string; agree: () => Promise<void>; decline: () => Promise<void>; message?: string };
 
 export default function InviteStory({ name, role, until, agree, decline, message }: Props) {
   const [a, setA] = useState(false), [b, setB] = useState(false), [c2, setC] = useState(false);
-  const isModel = role === "model";
+  const isAmb = role === "brand_ambassador";
+  const isModel = role === "model" || isAmb;   // both earn from a code and referrals and have the member screens
   const first = name.split(" ")[0];
   const roleLabel = ROLE_LABEL[role], roleWords = ROLE_WORDS[role];
   const code = (first.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 8) || "YOU") + "40";
@@ -26,10 +27,9 @@ export default function InviteStory({ name, role, until, agree, decline, message
     { n: "2", cls: "d2", title: "Our artists do the work", text: "Makeup, hair and shoot days are done by our team, and by members of the Circle." },
     { n: "3", cls: "d3", title: "The payment clears", text: "A booking counts once the session is done and fully paid. We count it without GST: that is our net sales." },
     isModel
-      ? { n: "4", cls: "d4", title: "The Circle shares in it", text: "Each month, part of the net sales is shared with the Circle, and you also earn from your own code and referrals." }
-      : { n: "4", cls: "d4", title: "You are paid for the day", text: "Your fee for the shoot or service is written by the studio before the day, and paid after it is done." },
+      ? { n: "4", cls: "d4", title: "You earn from it", text: "When a booking comes through your promo code, or a person you referred books, you earn on it once it has cleared." }
+      : { n: "4", cls: "d4", title: role === "photographer" ? "You earn from your videos" : "You are paid per session", text: role === "photographer" ? "You earn 5% of the net sales of the videos you shoot, once those sales have cleared." : "You earn ₹5,000 for every session you do, once the session is marked as done." },
   ];
-  const plates = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ({ y: -12 * i, cls: i === 9 ? "pool" : "" }));
   const flow = [
     { n: "1", title: "Booked", text: "A client books with your code or your referral." },
     { n: "2", title: "Processing", text: "Shown to you, but not counted. The session is not done or not paid yet." },
@@ -45,10 +45,12 @@ export default function InviteStory({ name, role, until, agree, decline, message
   const screens: Record<CircleRole, { hello: string; role: string; foot: string; rows: { k: string; v: string }[] }> = {
     model: { hello: `Hello, ${first}.`, role: "Model", foot: "Earnings by day, month and year, your promo code, your shoots and mood boards, your profile and your payouts.",
       rows: [{ k: "Counted this month", v: "₹5,500" }, { k: "Still processing", v: "₹2,450" }, { k: "Next payout", v: "10th" }, { k: "Next shoot", v: "Sun 20 Dec, 8:30 AM" }, { k: "Your promo code", v: code }] },
-    photographer: { hello: `Hello, ${first}.`, role: "Photographer", foot: "The shoots you are assigned, the brief and mood board, who is called, the call sheet, and your fee.",
-      rows: [{ k: "Next shoot", v: "Sun 20 Dec, 8:30 AM" }, { k: "Place", v: "Studio, Indiranagar" }, { k: "Models called", v: "3" }, { k: "Mood board", v: "Version 2" }, { k: "Your fee", v: "Shown before the day" }] },
-    makeup_artist: { hello: `Hello, ${first}.`, role: "Makeup artist", foot: "The shoots and services you are assigned, the day’s schedule, your fee and what you have earned.",
-      rows: [{ k: "Next", v: "Sun 20 Dec, 8:30 AM" }, { k: "Place", v: "Studio, Indiranagar" }, { k: "Looks on the day", v: "2" }, { k: "Mood board", v: "Version 2" }, { k: "Your fee", v: "Shown before the day" }] },
+    brand_ambassador: { hello: `Hello, ${first}.`, role: "Brand ambassador", foot: "Earnings by day, month and year with your pool share, your promo code and referrals, your shoots and mood boards, your profile and your payouts.",
+      rows: [{ k: "Counted this month", v: "₹23,500" }, { k: "Pool share", v: "₹20,000" }, { k: "Next payout", v: "10th" }, { k: "Next shoot", v: "Sun 20 Dec, 8:30 AM" }, { k: "Your promo code", v: code }] },
+    photographer: { hello: `Hello, ${first}.`, role: "Photographer", foot: "The shoots you are assigned, the brief and mood board, who is called, the call sheet, and your video sales share.",
+      rows: [{ k: "Next shoot", v: "Sun 20 Dec, 8:30 AM" }, { k: "Place", v: "Studio, Indiranagar" }, { k: "Models called", v: "3" }, { k: "Mood board", v: "Version 2" }, { k: "Video sales share", v: "5%" }] },
+    makeup_artist: { hello: `Hello, ${first}.`, role: "Makeup artist", foot: "The shoots and services you are assigned, the day’s schedule, your ₹5,000 per session and what you have earned.",
+      rows: [{ k: "Next", v: "Sun 20 Dec, 8:30 AM" }, { k: "Place", v: "Studio, Indiranagar" }, { k: "Looks on the day", v: "2" }, { k: "Mood board", v: "Version 2" }, { k: "Per session", v: "₹5,000" }] },
   };
   const cur = { ...screens[role], rows: screens[role].rows.map((r) => ({ ...r, isPh: false, notPh: true })) };
   const tabs = [{ label: roleLabel, on: true, cls: "iv-on", pick: () => {} }];
@@ -68,7 +70,7 @@ export default function InviteStory({ name, role, until, agree, decline, message
         <div className="heroT">
           <div className="eyebrow">Your invitation · The Circle</div>
           <h1>{first}, you are invited to the Circle.</h1>
-          <p className="lead">Amour Estilo has invited you to join as {roleWords}. Scroll to see how it works and {isModel ? "what you earn" : "how you are paid"}. You decide at the end.</p>
+          <p className="lead">Amour Estilo has invited you to join as {roleWords}. Scroll to see how it works and {isModel || role === "photographer" ? "what you earn" : "how you are paid"}. You decide at the end.</p>
           <div className="chips">
             <span className="iv-chip solid">Role: {roleLabel}</span>
             <span className="iv-chip">Personal link</span>
@@ -115,45 +117,28 @@ export default function InviteStory({ name, role, until, agree, decline, message
     <div className="iv-wrap">
       <div className="head">
         <div className="eyebrow">2 · How you earn</div>
-        <h2>Three ways to earn. Watch how.</h2>
-        <p className="body">They add up. You can earn from all three in the same month. The figures are an example, not a promise.</p>
+        <h2>{isAmb ? "Three ways to earn. Watch how." : "Two ways to earn. Watch how."}</h2>
+        <p className="body">They add up. You can earn from {isAmb ? "all three" : "both"} in the same month. The figures are an example, not a promise.</p>
       </div>
 
+{isAmb && (
       <div className="chap">
         <div className="chapH">
-          <div className="k">The model pool</div>
+          <div className="k">The monthly pool</div>
           <div className="iv-big">10%</div>
-          <h3>Your share of the pool</h3>
-          <p className="body">Every month, 10% of our net sales goes into one pool. It is shared between the models in the Circle. You do nothing for it except stay a member.</p>
-        </div>
-        <div className="chapS">
-          <div className="st3" role="img" aria-label="A stack of ten plates stands for the month's sales. The top plate, one tenth, lifts off, splits into three blocks, and one bright block is yours.">
-            <div className="world">
-              {plates.map((p, i) => (<Fragment key={i}>
-                <div className="lvl" style={{ transform: `translateY(${p.y}px)` } as CSSProperties}><div className={`bx plate ${p.cls}`} style={{ "--w": "150px", "--h": "10px", "--d": "150px" } as CSSProperties}><i className="fr"></i><i className="bk"></i><i className="rt"></i><i className="lf"></i><i className="tp"></i></div></div>
-              </Fragment>))}
-              <div className="bx mem m1" style={{ "--w": "48px", "--h": "10px", "--d": "150px" } as CSSProperties}><i className="fr"></i><i className="bk"></i><i className="rt"></i><i className="lf"></i><i className="tp"></i></div>
-              <div className="bx mem m2" style={{ "--w": "48px", "--h": "10px", "--d": "150px" } as CSSProperties}><i className="fr"></i><i className="bk"></i><i className="rt"></i><i className="lf"></i><i className="tp"></i></div>
-              <div className="bx mem you m3" style={{ "--w": "48px", "--h": "10px", "--d": "150px" } as CSSProperties}><i className="fr"></i><i className="bk"></i><i className="rt"></i><i className="lf"></i><i className="tp"></i></div>
-            </div>
-          </div>
-          <div className="caps" style={{ marginTop: "12px" } as CSSProperties}>
-            <p className="cap cp1">A month of sales, say ₹6,00,000. Counted without GST, from sessions that are done and paid.</p>
-            <p className="cap cp2">One part in ten, 10%, is set aside for the Circle: ₹60,000.</p>
-            <p className="cap cp3">It is shared between the models. With 3 models, that is ₹20,000 each.</p>
-            <p className="cap cp4">The bright block is yours: ₹20,000, just for being a member.</p>
-          </div>
+          <h3>A share of our net sales, for ambassadors</h3>
+          <p className="body">Each month we put 10% of our net sales into a pool. It is shared between our brand ambassadors, in the shares the studio sets and shows in your screen. Models and the rest of the crew do not share in it.</p>
         </div>
         <div className="chapX">
           <div className="ex" aria-label="Worked example">
-            <div className="row"><span>Net sales in the month</span><b>₹6,00,000</b></div>
-            <div className="row"><span>Pool, 10% of sales</span><b>₹60,000</b></div>
-            <div className="row"><span>Models in the Circle</span><b>3</b></div>
-            <div className="row total"><span>Your share</span><b>₹20,000</b></div>
+            <div className="row"><span>Net sales in the month</span><b>₹2,00,000</b></div>
+            <div className="row"><span>The pool, 10%</span><b>₹20,000</b></div>
+            <div className="row total"><span>Your share (all of it, in this example)</span><b>₹20,000</b></div>
           </div>
-          <p className="iv-note" style={{ marginTop: "12px" } as CSSProperties}>With more models in the Circle, each share is smaller. With more sales, the pool is larger. <span className="iv-ph">[CONFIRM: equal shares, or shares set by the studio]</span></p>
+          <p className="iv-note" style={{ marginTop: "12px" } as CSSProperties}><span className="iv-ph">[CONFIRM: how each ambassador’s share is set]</span></p>
         </div>
       </div>
+      )}
 
       <div className="chap">
         <div className="chapH">
@@ -201,25 +186,24 @@ export default function InviteStory({ name, role, until, agree, decline, message
       <div className="chap">
         <div className="chapH">
           <div className="k">Your month, together</div>
-          <div className="iv-big">₹23,500</div>
-          <h3>All three, stacked</h3>
+          <div className="iv-big">{isAmb ? "₹23,500" : "₹3,500"}</div>
+          <h3>{isAmb ? "All three, together" : "Both, stacked"}</h3>
           <p className="body">This is what one example month adds up to. The blocks are drawn to scale, so you can see where most of it comes from.</p>
         </div>
-        <div className="chapS">
-          <div className="st3" role="img" aria-label="A tower of three blocks: a tall block for the pool share, a thin block for the promo code and a thinner one for referrals.">
+        {!isAmb && (<div className="chapS">
+          <div className="st3" role="img" aria-label="A tower of two blocks: a taller block for the promo code and a shorter one for referrals.">
             <div className="world" style={{ transform: "translateY(96px) rotateX(-24deg) rotateY(-34deg)" } as CSSProperties}>
-              <div className="lvl" style={{ transform: "translateY(-75px)" } as CSSProperties}><div className="bx iv-tw tw1"><i className="fr"></i><i className="bk"></i><i className="rt"></i><i className="lf"></i><i className="tp"></i></div></div>
-              <div className="lvl" style={{ transform: "translateY(-157.5px)" } as CSSProperties}><div className="bx iv-tw tw2"><i className="fr"></i><i className="bk"></i><i className="rt"></i><i className="lf"></i><i className="tp"></i></div></div>
-              <div className="lvl" style={{ transform: "translateY(-170.5px)" } as CSSProperties}><div className="bx iv-tw tw3"><i className="fr"></i><i className="bk"></i><i className="rt"></i><i className="lf"></i><i className="tp"></i></div></div>
+              <div className="lvl" style={{ transform: "translateY(-30px)" } as CSSProperties}><div className="bx iv-tw tw2"><i className="fr"></i><i className="bk"></i><i className="rt"></i><i className="lf"></i><i className="tp"></i></div></div>
+              <div className="lvl" style={{ transform: "translateY(-82.5px)" } as CSSProperties}><div className="bx iv-tw tw3"><i className="fr"></i><i className="bk"></i><i className="rt"></i><i className="lf"></i><i className="tp"></i></div></div>
             </div>
           </div>
-        </div>
+        </div>)}
         <div className="chapX">
           <div className="ex leg" aria-label="Your example month">
-            <div className="row"><span><i className="sw" style={{ background: "#4A4A4A" } as CSSProperties}></i>Pool share</span><b>₹20,000</b></div>
+            {isAmb && <div className="row"><span><i className="sw" style={{ background: "#4A4A4A" } as CSSProperties}></i>Pool share</span><b>₹20,000</b></div>}
             <div className="row"><span><i className="sw" style={{ background: "#BDBDBD" } as CSSProperties}></i>Promo code</span><b>₹2,000</b></div>
             <div className="row"><span><i className="sw" style={{ background: "#FFFFFF" } as CSSProperties}></i>Referrals</span><b>₹1,500</b></div>
-            <div className="row total"><span>Your month</span><b>₹23,500</b></div>
+            <div className="row total"><span>Your month</span><b>{isAmb ? "₹23,500" : "₹3,500"}</b></div>
           </div>
         </div>
       </div>
@@ -273,17 +257,29 @@ export default function InviteStory({ name, role, until, agree, decline, message
   <section className="iv-dark iv-sec" id="paid">
     <div className="iv-wrap">
       <div className="head">
-        <div className="eyebrow">2 · How you are paid</div>
-        <h2>Paid for the day, on the day it is done.</h2>
-        <p className="body">There is no pool and no promo code for crew. Each shoot or service has its own fee, and you see it before you say yes.</p>
+        <div className="eyebrow">2 · {role === "photographer" ? "What you earn" : "How you are paid"}</div>
+        {role === "photographer" ? (<>
+          <h2>5% of what your videos sell.</h2>
+          <p className="body">You earn a share of the net sales of the videos you shoot for us. Not a share of everything we sell, only of your own videos. There is no pool and no promo code for photographers.</p>
+        </>) : (<>
+          <h2>₹5,000 for every session.</h2>
+          <p className="body">You are paid a fixed ₹5,000 for each session you do, whatever the size of the booking. There is no pool and no promo code for makeup artists.</p>
+        </>)}
       </div>
       <ul className="list">
-        <li>The studio puts you on a shoot, with the date, place, call time, brief and mood board.</li>
-        <li>The fee for that shoot is written on it, and shown to you before the day.</li>
-        <li>When the shoot is marked as done, your fee counts as earned.</li>
-        <li>We pay by bank transfer or UPI, and the bank reference appears in your screen.</li>
+        {role === "photographer" ? (<>
+          <li>The studio puts you on a shoot, with the date, place, call time, brief and mood board.</li>
+          <li>Each video you shoot is tracked in your screen, so you can see its sales.</li>
+          <li>When a video's sale has cleared, 5% of its net amount (without GST) counts as earned.</li>
+          <li>We pay by bank transfer or UPI, and the bank reference appears in your screen.</li>
+        </>) : (<>
+          <li>The studio puts you on a session, with the date, place, call time and brief.</li>
+          <li>The session is ₹5,000 for you, written on it and shown before the day.</li>
+          <li>When the session is marked as done, the ₹5,000 counts as earned.</li>
+          <li>We pay by bank transfer or UPI, and the bank reference appears in your screen.</li>
+        </>)}
       </ul>
-      <p className="iv-note" style={{ marginTop: "16px" } as CSSProperties}>No fee figures are promised here. The studio sets each one.</p>
+      <p className="iv-note" style={{ marginTop: "16px" } as CSSProperties}>{role === "photographer" ? "The 5% applies to your own videos only. Examples here are not a promise of sales." : "The ₹5,000 is per session. We promise no minimum number of sessions."}</p>
     </div>
   </section>
 )}
@@ -302,7 +298,7 @@ export default function InviteStory({ name, role, until, agree, decline, message
             </Fragment>))}
           </div>
           <p className="body">{cur.foot}</p>
-          <p className="iv-note">You will only see the screen for the role you were invited as. This preview shows all three.</p>
+          <p className="iv-note">You will only see the screen for the role you were invited as. This preview shows that screen.</p>
         </div>
         <div className="col">
           <div className="phone">

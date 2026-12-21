@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { isCrew } from "@/lib/roles";
+import { isCrew, isMuseMember } from "@/lib/roles";
 import { CrewEarnings } from "@/components/circle/Crew";
 import { loadMuse } from "@/components/muse/data";
 import MuseShell from "@/components/muse/MuseShell";
@@ -14,7 +14,7 @@ type SP = { v?: string; m?: string };
 export default async function Earnings({ searchParams }: { searchParams: SP }) {
   const me = await requireUser();
   if (isCrew(me.role)) return <CrewEarnings />;
-  if (me.role !== "model") { const { default: Old } = await import("./others"); return <Old searchParams={searchParams as { month?: string }} />; }
+  if (!isMuseMember(me.role)) { const { default: Old } = await import("./others"); return <Old searchParams={searchParams as { month?: string }} />; }
   const { user, v } = await loadMuse();
   if (!v) return <Unavailable user={user} />;
   const months = [...(v.months ?? [])].sort((a, b) => (a.month < b.month ? 1 : -1));
@@ -33,7 +33,7 @@ export default async function Earnings({ searchParams }: { searchParams: SP }) {
       ) : view === "year" ? <Year months={months} sel={sel} q={q} /> : (
         <>
           {months.length > 1 && <nav className="m-tabs" style={{ display: "flex", overflowX: "auto", padding: 0 }} aria-label="Month">{months.slice(0, 12).map((m) => <Link key={m.month} className={"m-tab" + (m.month === sel.month ? " on" : "")} href={q({ m: m.month })}>{monthName(m.month, true)}</Link>)}</nav>}
-          {view === "day" ? <Day m={sel} /> : <Month m={sel} months={months} q={q} />}
+          {view === "day" ? <Day m={sel} amb={user.role === "brand_ambassador"} /> : <Month m={sel} months={months} q={q} amb={user.role === "brand_ambassador"} />}
         </>
       )}
     </MuseShell>
@@ -42,7 +42,7 @@ export default async function Earnings({ searchParams }: { searchParams: SP }) {
 
 const Status = ({ m }: { m: MuseMonth }) => m.status === "paid" ? <span className="m-chip ok">Paid {inr(m.line.total)}</span> : m.status === "closed" ? <span className="m-chip wait">Closed, pays {dayName(m.payDate)}</span> : <span className="m-chip wait">Open, pays {dayName(m.payDate)}</span>;
 
-function Month({ m, months, q }: { m: MuseMonth; months: MuseMonth[]; q: (o: SP) => string }) {
+function Month({ m, months, q, amb }: { m: MuseMonth; months: MuseMonth[]; q: (o: SP) => string; amb: boolean }) {
   const l = m.line;
   const last6 = months.slice(0, 6).reverse();
   const max = Math.max(1, ...last6.map((x) => x.line.total + (x.status === "open" ? x.line.processing : 0)));
@@ -51,21 +51,21 @@ function Month({ m, months, q }: { m: MuseMonth; months: MuseMonth[]; q: (o: SP)
       <section className="m-card dark" aria-label={monthName(m.month)}>
         <div className="m-label">{monthName(m.month)} · counted</div>
         <div className="m-amt">{inr(l.total)}</div>
-        <div className="m-row"><span>Model pool share<small>{m.split === "equal" ? "Shared equally" : `${pctOf(m.shareBp)} of the pool`}</small></span><b>{inr(l.pool)}</b></div>
+        {amb && <div className="m-row"><span>Pool share<small>{m.split === "equal" ? "Shared equally" : `${pctOf(m.shareBp)} of the pool`}</small></span><b>{inr(l.pool)}</b></div>}
         <div className="m-row"><span>Your promo code<small>{l.promoBookings} bookings, {inr(l.promoNet)} net sales</small></span><b>{inr(l.promo)}</b></div>
         <div className="m-row"><span>Referrals<small>{l.referrals} booked</small></span><b>{inr(l.referral)}</b></div>
         {m.status === "open" && <div className="m-row tot"><span>Still processing<small>Not counted yet</small></span><b>{inr(l.processing)}</b></div>}
         <Status m={m} />
         {m.paid && <p className="m-note">Reference {m.paid.ref}</p>}
       </section>
-      <section className="m-card" aria-label="Pool share">
+      {amb && <section className="m-card" aria-label="Pool share">
         <h2>How your pool share is worked out</h2>
         <div className="m-row"><span>Net sales cleared in {monthName(m.month, true)}<small>Without GST, all clients</small></span><b>{inr(m.net)}</b></div>
         <div className="m-row"><span>Circle pool<small>A share of net sales</small></span><b>{inr(m.pool)}</b></div>
         <div className="m-row"><span>Your share<small>Set by the studio</small></span><b>{m.split === "equal" ? "Equal" : pctOf(m.shareBp)}</b></div>
         <div className="m-row tot"><span>Your pool earning</span><b>{inr(l.pool)}</b></div>
         <p className="m-note">Client names are never shown to you.</p>
-      </section>
+      </section>}
       <section className="m-card" aria-label="Months">
         <h2>Last six months</h2>
         <div className="m-bars" role="img" aria-label={"Earnings by month: " + last6.map((x) => `${monthName(x.month, true)} ${inr(x.line.total)}`).join(", ")}>
@@ -94,7 +94,7 @@ function Days({ m }: { m: MuseMonth }) {
     </>
   );
 }
-function Day({ m }: { m: MuseMonth }) { return <section className="m-card"><h2>{monthName(m.month)}, day by day</h2><Days m={m} /></section>; }
+function Day({ m, amb }: { m: MuseMonth; amb: boolean }) { return <section className="m-card"><h2>{monthName(m.month)}, day by day</h2>{amb ? <Days m={m} /> : <p className="m-note">Day by day shows the pool share, which is for brand ambassadors. Your promo code and referral earnings are in the month view.</p>}</section>; }
 
 function Year({ months, sel, q }: { months: MuseMonth[]; sel: MuseMonth; q: (o: SP) => string }) {
   const y = sel.month.slice(0, 4);

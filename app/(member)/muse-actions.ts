@@ -1,4 +1,5 @@
 "use server";
+import { isMuseMember } from "@/lib/roles";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -7,7 +8,7 @@ import { getMuse, type Result } from "@/lib/muse";
 import { AGREEMENT_TEXT, AGREEMENT_VERSION } from "@/lib/agreement";
 
 const text = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
-async function model() { const u = await requireUser(); if (u.role !== "model") throw new Error("Not a Muse member."); return u; }
+async function model() { const u = await requireUser(); if (!isMuseMember(u.role)) throw new Error("Not a Muse member."); return u; }
 const done = (r: Result) => { revalidatePath("/profile"); revalidatePath("/dashboard"); revalidatePath("/shoots"); revalidatePath("/earnings"); return r; };
 
 export async function saveProfileAction(f: FormData): Promise<Result> {

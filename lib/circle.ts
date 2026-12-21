@@ -6,7 +6,7 @@ import { createUser, getUserByEmail, listUsers, type User } from "./db";
 import type { Result } from "./muse";
 export type { Result };
 
-export type CircleRole = "model" | "photographer" | "makeup_artist";
+export type CircleRole = "model" | "brand_ambassador" | "photographer" | "makeup_artist";
 export type InviteStatus = "sent" | "opened" | "agreed" | "signed" | "joined" | "expired" | "declined" | "revoked";
 export type InviteInfo = { id: string; name: string; email: string; role: CircleRole; message: string; status: InviteStatus; expiresAt: number; agreedAt: number; signedAt: number };
 export type Account = { id: string; email: string; username: string; name: string; role: CircleRole; subjectId: string };
@@ -61,7 +61,12 @@ class HttpCircle implements Circle {
   private call = http();
   private cache = new Map<string, { at: number; user: User | null }>();
   async invite(token: string) {
-    try { const r = await this.call<{ invite: InviteInfo }>("GET", `/api/circle/invite?token=${encodeURIComponent(token)}`); return r.ok ? r.data.invite : null; } catch { return null; }
+    // 404 means the link is not known. Anything else (wrong token, dashboard down) is a connection problem, not a bad link.
+    const r = await this.call<{ invite: InviteInfo }>("GET", `/api/circle/invite?token=${encodeURIComponent(token)}`);
+    if (r.ok) return r.data.invite;
+    if (r.status === 404) return null;
+    console.error(`[circle] dashboard answered ${r.status} for the invitation lookup`);
+    throw new Error(`dashboard ${r.status}`);
   }
   private async step(token: string, op: string, extra: object = {}): Promise<Result> {
     try { const r = await this.call<{ ok?: boolean }>("POST", "/api/circle/invite", { token, op, ...extra }); return r.ok ? ok : no(r.data.error || SAVE_FAILED); } catch { return no(UNREACHABLE); }
@@ -165,3 +170,8 @@ class DemoCircle implements Circle {
 }
 
 export function getCircle(): Circle { return useDashboard() ? new HttpCircle() : new DemoCircle(); }
+
+/** For pages: the invitation, null when the link is not known, or "down" when the studio could not be reached. */
+export async function loadInvite(token: string): Promise<InviteInfo | null | "down"> {
+  try { return await getCircle().invite(token); } catch (e) { console.error("[circle] invitation lookup failed:", (e as Error).message); return "down"; }
+}
